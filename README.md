@@ -1,7 +1,7 @@
-# DSpark Multi-GPU Serving
+# Kimi-K3 B300 Serving & DSpark
 
 <p align="center">
-  <b>Workload-aware verification scheduling and CUDA Graph bucketing for DSpark inference in vLLM.</b>
+  <b>Team measurements for Kimi-K3 on NVIDIA B300, alongside workload-aware DSpark optimization on A30.</b>
 </p>
 
 <p align="center">
@@ -9,14 +9,97 @@
 </p>
 
 <p align="center">
-  <a href="#key-features">Features</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#performance">Performance</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="benchmark/qwen38_multigpu/README.md">Reproduction Guide</a>
+  <a href="#kimi-k3-on-b300">Kimi-K3 / B300</a> ·
+  <a href="reports/kimi_k3_b300_team_benchmark_20261108.md">Team Benchmark Report</a> ·
+  <a href="results/kimi_k3_b300_20261108">Measurement Records</a> ·
+  <a href="#dspark-on-a30">DSpark / A30</a>
 </p>
 
 ## Overview
+
+This repository studies LLM serving through two workload-specific tracks:
+
+| Track | Scope | Artifacts |
+| --- | --- | --- |
+| **Kimi-K3 / B300 / SGLang** | Team measurement summaries for quantization, DSpark and standalone/PD configurations | 22 records, metric validation, resource-normalized analysis and figures |
+| **Qwen3.8 / A30 / vLLM** | Verification-budget scheduling and shape-aware CUDA Graph dispatch | Runtime adapters, paired GPU experiments and frozen result archives |
+
+The B300 measurements were supplied and confirmed as **team measurements** by the
+maintainer. This update organizes recorded results and provides offline analysis;
+the existing A30 runtime changes have their own implementation and validation scope.
+
+## Kimi-K3 on B300
+
+### Quantization and DSpark
+
+**Workload:** random 8192 input / 1024 output tokens. Throughput counts **input plus
+output tokens/s/GPU**; TTFT and TPOT are **p50**. C1/C16 use the low-latency profile;
+C64 uses the high-throughput profile. Each row compares DSpark on/off within the
+same recorded quantization, profile and concurrency.
+
+| Quantization | Concurrency / profile | Total throughput ratio | TPOT p50 reduction | TTFT p50 change |
+| --- | --- | ---: | ---: | ---: |
+| MXFP4 | 1 / low-latency | 2.764x | 66.6% | +2.9% |
+| MXFP4 | 16 / low-latency | 1.680x | 49.3% | +11.4% |
+| MXFP4 | 64 / high-throughput | 1.424x | 39.1% | +3.5% |
+| NVFP4 | 1 / low-latency | 2.925x | 68.0% | +3.0% |
+| NVFP4 | 16 / low-latency | 1.813x | 53.3% | +11.2% |
+| NVFP4 | 64 / high-throughput | 1.417x | 46.6% | +5.4% |
+
+<p align="center">
+  <img src="assets/kimi_k3_b300_quant_spec.png" alt="Kimi-K3 on B300: DSpark off/on total token throughput per GPU, TPOT p50 and TTFT p50 across MXFP4/NVFP4 configurations" width="1100">
+</p>
+
+The six recorded comparisons show higher throughput and lower TPOT, with a TTFT
+increase. For example, MXFP4 at C16 changes from **785 to 1,319 total tokens/s/GPU**,
+**19.47 to 9.88 ms TPOT p50**, and **3,539 to 3,942 ms TTFT p50**. GPU count,
+request count, repeat distribution and runtime revisions were not recorded in this
+summary group; no whole-machine throughput is inferred from its per-GPU values.
+
+### Standalone and PD configurations
+
+**Workload:** random 8192/1024, C32, 64/64 successful requests per run, DSpark,
+cache flush. Standalone uses **8xB300**; 1P1D uses **16xB300** with Mooncake/EFA.
+There are two reported runs per configuration.
+
+<p align="center">
+  <img src="assets/kimi_k3_b300_pd.png" alt="B300 standalone 8 GPUs versus 1P1D 16 GPUs: low-latency output throughput, output throughput per GPU and mean TPOT; dots show each run" width="1000">
+</p>
+
+For the low-latency configurations, ratios of the two-run arithmetic means show
+**1.466x total output throughput**, **0.733x output throughput per GPU**, **56.5%
+lower mean TPOT**, and **38.4% higher mean TTFT** with PD. GPU budgets and profile
+settings differ, so these describe the deployed configurations. PD balanced and
+high-throughput also show second-run output-throughput drops of **39.4% / 38.6%**;
+both rounds remain in the dataset.
+
+[Full report and comparison scopes](reports/kimi_k3_b300_team_benchmark_20261108.md) ·
+[CSV records and provenance](results/kimi_k3_b300_20261108) ·
+[Recomputed JSON](results/kimi_k3_b300_20261108/summary.json)
+
+### Recompute the B300 analysis
+
+Only the Python standard library is needed to check CSV hashes, schemas, all
+22 records, token accounting, GPU allocations and the saved derived results:
+
+```bash
+python3 benchmark/kimi_k3_b300/analyze.py --check
+python3 benchmark/kimi_k3_b300/analyze.py --output outputs/kimi-k3-b300-summary.json
+```
+
+To regenerate the figures:
+
+```bash
+python3 -m pip install -r assets/requirements.txt
+python3 assets/generate_kimi_k3_b300_figures.py
+```
+
+The input is a team summary snapshot. Original request logs, complete launch
+commands, model/runtime revisions and semantic quality evaluations were not
+included. These commands validate and analyze the recorded summaries without
+launching GPU services.
+
+## DSpark on A30
 
 A vLLM-based project for deploying and optimizing DSpark speculative decoding on multiple GPUs. It implements **verification-budget scheduling** and **shape-aware CUDA Graph dispatch**, with paired benchmarks to measure their effect on serving throughput and token latency.
 

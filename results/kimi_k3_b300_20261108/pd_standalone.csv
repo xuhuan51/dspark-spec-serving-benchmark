@@ -1,0 +1,11 @@
+deployment,profile,profile_settings,round,gpu_count,concurrency,requests,successful_requests,input_tokens_per_request,output_tokens_per_request,actual_input_tokens,actual_output_tokens,output_tokens_per_s,total_tokens_per_s,ttft_mean_ms,ttft_median_ms,tpot_mean_ms
+pd,low-latency,"(dcp 1/1, symm on, mamba 0.17)",1,16,32,64,64,8192,1024,524288,65536,2162.7,19465,6120,5030,7.11
+pd,low-latency,"(dcp 1/1, symm on, mamba 0.17)",2,16,32,64,64,8192,1024,524288,65536,2158.1,19423,6090,5270,7.07
+pd,balanced,"(dcp 8/8, mamba 1.03)",1,16,32,64,64,8192,1024,524288,65536,1649.1,14842,5420,4160,11.36
+pd,balanced,"(dcp 8/8, mamba 1.03)",2,16,32,64,64,8192,1024,524288,65536,999.7,8998,4880,2730,19.03
+pd,high-throughput,(= balanced + decode mem 0.92),1,16,32,64,64,8192,1024,524288,65536,1675.6,15081,5300,4410,11.4
+pd,high-throughput,(= balanced + decode mem 0.92),2,16,32,64,64,8192,1024,524288,65536,1029.5,9265,4830,2820,19.05
+standalone,low-latency,"(dcp 1, custom-AR on, mamba 0.86)",1,8,32,64,64,8192,1024,524288,65536,1441.2,12971,4830,1940,16.32
+standalone,low-latency,"(dcp 1, custom-AR on, mamba 0.86)",2,8,32,64,64,8192,1024,524288,65536,1506.5,13559,3990,1910,16.29
+standalone,balanced,"(dcp 8, mamba 5.13)",1,8,32,64,64,8192,1024,524288,65536,1333.3,12000,5150,2360,17.52
+standalone,balanced,"(dcp 8, mamba 5.13)",2,8,32,64,64,8192,1024,524288,65536,1395.2,12557,4130,1960,17.52

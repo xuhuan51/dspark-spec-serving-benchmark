@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "model": "Kimi-K3",
+  "hardware": "NVIDIA B300",
+  "framework": "SGLang",
+  "imported_on": "2026-11-08",
+  "measurement_date": null,
+  "provenance": {
+    "measurement_owner": "team",
+    "ownership_basis": "Project maintainer explicitly confirmed these are team measurements on 2026-11-08.",
+    "artifact_type": "transcribed measurement summary",
+    "source_note_revision": 209,
+    "source_note_archived_on": "2026-10-27",
+    "source_note_blob_sha": "dd63a2165be72e6244ef996178bb5a944329f652",
+    "raw_logs_included": false,
+    "new_gpu_experiment_performed_for_this_update": false
+  },
+  "quant_spec": {
+    "workload": "random",
+    "input_tokens": 8192,
+    "output_tokens": 1024,
+    "throughput_definition": "total input plus output tokens per second per GPU",
+    "ttft_statistic": "p50",
+    "tpot_statistic": "p50",
+    "gpu_count": null,
+    "request_count": null,
+    "number_of_runs": null,
+    "cache_state": null,
+    "model_revision": null,
+    "runtime_versions": null,
+    "semantic_quality_evaluation": null
+  },
+  "pd_standalone": {
+    "workload": "random",
+    "input_tokens_per_request": 8192,
+    "output_tokens_per_request": 1024,
+    "concurrency": 32,
+    "requests_per_run": 64,
+    "successful_requests_per_run": 64,
+    "actual_input_tokens_per_run": 524288,
+    "actual_output_tokens_per_run": 65536,
+    "spec": "dspark",
+    "cache_state": "flush-cache",
+    "standalone_gpu_count": 8,
+    "pd_gpu_count": 16,
+    "pd_topology": "1P1D",
+    "transport": "Mooncake/EFA",
+    "runs_per_configuration": 2,
+    "quantization": null,
+    "model_revision": null,
+    "runtime_versions": null,
+    "profile_settings_units": "Preserved as recorded; the unit/meaning of each mamba value was not supplied.",
+    "round_alignment": "Round labels identify reported repeats; randomized paired execution and identical seeds were not recorded.",
+    "semantic_quality_evaluation": null
+  },
+  "comparison_scope": [
+    "Keep the quant/spec matrix separate from the PD/standalone experiment.",
+    "Concurrency 64 uses the high-throughput profile; concurrency 1 and 16 use the low-latency profile.",
+    "PD and standalone use different GPU counts and profile settings; their ratios describe deployed configurations, not an isolated PD-only optimization.",
+    "Total token throughput is distinct from output-only throughput.",
+    "Only the two Kimi-K3 groups represented in the CSV files are included; other note tables were not imported."
+  ],
+  "files": {
+    "quant_spec.csv": {
+      "rows": 12,
+      "sha256": "fa874084aabe96bb9f8c71e6cf8e49b27db524356ecb4d4f0d7ddbaaffae71b4"
+    },
+    "pd_standalone.csv": {
+      "rows": 10,
+      "sha256": "9fb7e4f51d44248e8f07b94c8eeddfe042c92f689c14fea8f67f60bd56c9862b"
+    }
+  }
+}

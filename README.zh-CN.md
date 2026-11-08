@@ -1,7 +1,7 @@
-# DSpark 多卡推理加速
+# Kimi-K3 B300 推理评测与 DSpark 多卡优化
 
 <p align="center">
-  <b>基于 vLLM，为 DSpark 推理实现按负载选择的验证预算与 CUDA Graph 分档。</b>
+  <b>整理 Kimi-K3 在 NVIDIA B300 上的团队实测，并保留 A30 上的 DSpark 调度与 CUDA Graph 优化。</b>
 </p>
 
 <p align="center">
@@ -9,14 +9,88 @@
 </p>
 
 <p align="center">
-  <a href="#核心能力">核心能力</a> ·
-  <a href="#架构">架构</a> ·
-  <a href="#性能结果">性能结果</a> ·
-  <a href="#快速开始">快速开始</a> ·
-  <a href="benchmark/qwen38_multigpu/README.zh-CN.md">复现指南</a>
+  <a href="#kimi-k3b300-团队实测">Kimi-K3 / B300</a> ·
+  <a href="reports/kimi_k3_b300_team_benchmark_20261108.md">团队评测报告</a> ·
+  <a href="results/kimi_k3_b300_20261108">数据记录</a> ·
+  <a href="#dsparka30-多卡优化">DSpark / A30</a>
 </p>
 
 ## 项目介绍
+
+仓库围绕两个明确的模型、硬件与框架组合开展推理性能分析：
+
+| 实验方向 | 工作内容 | 仓库产物 |
+| --- | --- | --- |
+| **Kimi-K3 / B300 / SGLang** | 团队量化、DSpark 与单机 / PD 配置实测的整理分析 | 22 条记录、指标校验、资源归一对照和图表 |
+| **Qwen3.8 / A30 / vLLM** | 验证预算调度与按形状选择 CUDA Graph | 框架适配代码、配对 GPU 实验与冻结结果档案 |
+
+B300 数据由项目维护者提供并确认为**团队实测**。本次更新整理已有记录并提供离线复核；
+原有 A30 框架优化保留自己的实现和验证范围。
+
+## Kimi-K3：B300 团队实测
+
+### 量化与 DSpark 对照
+
+**负载：** random，8192 输入 / 1024 输出。吞吐为**输入 + 输出 token/s/GPU**，
+TTFT / TPOT 均为 **p50**。并发 1 / 16 使用 low-latency，64 使用 high-throughput；
+每行在相同记录量化、策略和并发下对比 DSpark 开关。
+
+| 量化 | 并发 / 策略 | 总吞吐比 | TPOT p50 降幅 | TTFT p50 变化 |
+| --- | --- | ---: | ---: | ---: |
+| MXFP4 | 1 / low-latency | 2.764× | 66.6% | +2.9% |
+| MXFP4 | 16 / low-latency | 1.680× | 49.3% | +11.4% |
+| MXFP4 | 64 / high-throughput | 1.424× | 39.1% | +3.5% |
+| NVFP4 | 1 / low-latency | 2.925× | 68.0% | +3.0% |
+| NVFP4 | 16 / low-latency | 1.813× | 53.3% | +11.2% |
+| NVFP4 | 64 / high-throughput | 1.417× | 46.6% | +5.4% |
+
+<p align="center">
+  <img src="assets/kimi_k3_b300_quant_spec.png" alt="Kimi-K3 B300 在 MXFP4、NVFP4 和不同并发下，DSpark 开关的每卡总吞吐、TPOT p50 与 TTFT p50 对照" width="1100">
+</p>
+
+六组记录均表现为吞吐提高、TPOT 降低、TTFT 增加。例如 MXFP4、并发 16 时，总吞吐为
+**785 → 1,319 token/s/GPU**，TPOT p50 为 **19.47 → 9.88 ms**，TTFT p50 为
+**3,539 → 3,942 ms**。该组汇总未记录卡数、请求数、重复测量分布和运行时 revision，
+因此不由每卡数值推算整机吞吐。
+
+### 单机与 PD 部署对照
+
+**负载：** random，8192/1024、并发 32，每轮 64/64 请求成功，DSpark、flush-cache。
+单机使用 **8×B300**，1P1D 使用合计 **16×B300**，Mooncake/EFA 传输；每配置两轮。
+
+<p align="center">
+  <img src="assets/kimi_k3_b300_pd.png" alt="单机 8 卡与 PD 16 卡低延迟配置的整机生成吞吐、每卡生成吞吐及 TPOT 均值，黑点表示各轮记录" width="1000">
+</p>
+
+先对每种低延迟配置的两轮记录取算术均值，再计算比值：PD 整机生成吞吐为单机的
+**1.466×**，每卡生成吞吐为 **0.733×**，TPOT 均值下降 **56.5%**，TTFT 均值增加
+**38.4%**。两种配置卡数及 profile 参数不同，这些数值描述实际部署配置的差异。
+PD balanced / high-throughput 第二轮生成吞吐下降 **39.4% / 38.6%**，两轮均完整保留。
+
+[完整分析与对比口径](reports/kimi_k3_b300_team_benchmark_20261108.md) ·
+[CSV 与来源记录](results/kimi_k3_b300_20261108) ·
+[可重算 JSON](results/kimi_k3_b300_20261108/summary.json)
+
+### 复核 B300 数据与分析
+
+仅需 Python 标准库，即可核对 CSV 哈希、字段、全部 22 条记录、token 计数、卡数及派生结果：
+
+```bash
+python3 benchmark/kimi_k3_b300/analyze.py --check
+python3 benchmark/kimi_k3_b300/analyze.py --output outputs/kimi-k3-b300-summary.json
+```
+
+重画图表：
+
+```bash
+python3 -m pip install -r assets/requirements.txt
+python3 assets/generate_kimi_k3_b300_figures.py
+```
+
+当前输入是团队汇总快照，未附原始逐请求日志、完整启动命令、软件 / 权重 revision 和语义质量评测。
+上述命令用于复核已有汇总和计算，不启动 GPU 服务。
+
+## DSpark：A30 多卡优化
 
 本项目基于 vLLM 接入多卡 DSpark 投机解码，实现**验证预算调度**和**按形状选择 CUDA Graph**，通过配对压测评估这些改动对服务吞吐和 token 延迟的影响。
 
