@@ -1,11 +1,10 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "model": "Kimi-K3",
-  "hardware": "NVIDIA B300",
-  "evidence_type": "team measurement summary; offline analysis",
+  "hardware": "8x NVIDIA B300",
+  "evidence_type": "public SGLang benchmark with simulated acceptance",
   "record_counts": {
-    "quant_spec": 12,
-    "pd_standalone": 10
+    "quant_spec": 6
   },
   "quant_spec_comparisons": [
     {
@@ -72,12 +71,12 @@
     },
     {
       "quantization": "MXFP4",
-      "profile": "high-throughput",
+      "profile": "balanced",
       "concurrency": 64,
       "baseline": {
         "quantization": "MXFP4",
         "spec": "none",
-        "profile": "high-throughput",
+        "profile": "balanced",
         "concurrency": 64,
         "input_tokens": 8192,
         "output_tokens": 1024,
@@ -88,7 +87,7 @@
       "dspark": {
         "quantization": "MXFP4",
         "spec": "dspark",
-        "profile": "high-throughput",
+        "profile": "balanced",
         "concurrency": 64,
         "input_tokens": 8192,
         "output_tokens": 1024,
@@ -100,176 +99,6 @@
       "total_throughput_change_pct": 42.43727599,
       "tpot_p50_reduction_pct": 39.11420751,
       "ttft_p50_change_pct": 3.46368715
-    },
-    {
-      "quantization": "NVFP4",
-      "profile": "low-latency",
-      "concurrency": 1,
-      "baseline": {
-        "quantization": "NVFP4",
-        "spec": "none",
-        "profile": "low-latency",
-        "concurrency": 1,
-        "input_tokens": 8192,
-        "output_tokens": 1024,
-        "ttft_p50_ms": 369.0,
-        "tpot_p50_ms": 10.12,
-        "total_tokens_per_s_per_gpu": 107.0
-      },
-      "dspark": {
-        "quantization": "NVFP4",
-        "spec": "dspark",
-        "profile": "low-latency",
-        "concurrency": 1,
-        "input_tokens": 8192,
-        "output_tokens": 1024,
-        "ttft_p50_ms": 380.0,
-        "tpot_p50_ms": 3.24,
-        "total_tokens_per_s_per_gpu": 313.0
-      },
-      "total_throughput_ratio": 2.92523364,
-      "total_throughput_change_pct": 192.52336449,
-      "tpot_p50_reduction_pct": 67.98418972,
-      "ttft_p50_change_pct": 2.98102981
-    },
-    {
-      "quantization": "NVFP4",
-      "profile": "low-latency",
-      "concurrency": 16,
-      "baseline": {
-        "quantization": "NVFP4",
-        "spec": "none",
-        "profile": "low-latency",
-        "concurrency": 16,
-        "input_tokens": 8192,
-        "output_tokens": 1024,
-        "ttft_p50_ms": 3387.0,
-        "tpot_p50_ms": 20.94,
-        "total_tokens_per_s_per_gpu": 742.0
-      },
-      "dspark": {
-        "quantization": "NVFP4",
-        "spec": "dspark",
-        "profile": "low-latency",
-        "concurrency": 16,
-        "input_tokens": 8192,
-        "output_tokens": 1024,
-        "ttft_p50_ms": 3765.0,
-        "tpot_p50_ms": 9.77,
-        "total_tokens_per_s_per_gpu": 1345.0
-      },
-      "total_throughput_ratio": 1.81266846,
-      "total_throughput_change_pct": 81.26684636,
-      "tpot_p50_reduction_pct": 53.34288443,
-      "ttft_p50_change_pct": 11.16031887
-    },
-    {
-      "quantization": "NVFP4",
-      "profile": "high-throughput",
-      "concurrency": 64,
-      "baseline": {
-        "quantization": "NVFP4",
-        "spec": "none",
-        "profile": "high-throughput",
-        "concurrency": 64,
-        "input_tokens": 8192,
-        "output_tokens": 1024,
-        "ttft_p50_ms": 11063.0,
-        "tpot_p50_ms": 41.55,
-        "total_tokens_per_s_per_gpu": 1373.0
-      },
-      "dspark": {
-        "quantization": "NVFP4",
-        "spec": "dspark",
-        "profile": "high-throughput",
-        "concurrency": 64,
-        "input_tokens": 8192,
-        "output_tokens": 1024,
-        "ttft_p50_ms": 11664.0,
-        "tpot_p50_ms": 22.17,
-        "total_tokens_per_s_per_gpu": 1946.0
-      },
-      "total_throughput_ratio": 1.4173343,
-      "total_throughput_change_pct": 41.73343044,
-      "tpot_p50_reduction_pct": 46.64259928,
-      "ttft_p50_change_pct": 5.43252282
-    }
-  ],
-  "pd_configuration_comparisons": [
-    {
-      "profile": "low-latency",
-      "aggregation": "ratio of arithmetic means of two reported runs",
-      "standalone": {
-        "output_tokens_per_s": 1473.85,
-        "total_tokens_per_s": 13265.0,
-        "ttft_mean_ms": 4410.0,
-        "tpot_mean_ms": 16.305,
-        "gpu_count": 8,
-        "output_tokens_per_s_per_gpu": 184.23125
-      },
-      "pd": {
-        "output_tokens_per_s": 2160.4,
-        "total_tokens_per_s": 19444.0,
-        "ttft_mean_ms": 6105.0,
-        "tpot_mean_ms": 7.09,
-        "gpu_count": 16,
-        "output_tokens_per_s_per_gpu": 135.025
-      },
-      "output_throughput_ratio": 1.46582081,
-      "per_gpu_output_throughput_ratio": 0.7329104,
-      "tpot_mean_reduction_pct": 56.51640601,
-      "ttft_mean_change_pct": 38.43537415
-    },
-    {
-      "profile": "balanced",
-      "aggregation": "ratio of arithmetic means of two reported runs",
-      "standalone": {
-        "output_tokens_per_s": 1364.25,
-        "total_tokens_per_s": 12278.5,
-        "ttft_mean_ms": 4640.0,
-        "tpot_mean_ms": 17.52,
-        "gpu_count": 8,
-        "output_tokens_per_s_per_gpu": 170.53125
-      },
-      "pd": {
-        "output_tokens_per_s": 1324.4,
-        "total_tokens_per_s": 11920.0,
-        "ttft_mean_ms": 5150.0,
-        "tpot_mean_ms": 15.195,
-        "gpu_count": 16,
-        "output_tokens_per_s_per_gpu": 82.775
-      },
-      "output_throughput_ratio": 0.97078981,
-      "per_gpu_output_throughput_ratio": 0.48539491,
-      "tpot_mean_reduction_pct": 13.27054795,
-      "ttft_mean_change_pct": 10.99137931
-    }
-  ],
-  "pd_repeat_changes": [
-    {
-      "deployment": "pd",
-      "profile": "balanced",
-      "round2_vs_round1_output_change_pct": -39.37905524
-    },
-    {
-      "deployment": "pd",
-      "profile": "high-throughput",
-      "round2_vs_round1_output_change_pct": -38.55932203
-    },
-    {
-      "deployment": "pd",
-      "profile": "low-latency",
-      "round2_vs_round1_output_change_pct": -0.21269709
-    },
-    {
-      "deployment": "standalone",
-      "profile": "balanced",
-      "round2_vs_round1_output_change_pct": 4.64261607
-    },
-    {
-      "deployment": "standalone",
-      "profile": "low-latency",
-      "round2_vs_round1_output_change_pct": 4.53094643
     }
   ]
 }
