@@ -60,7 +60,7 @@ monitor() {
     done
 }
 
-monitor &
+monitor 9>&- &
 monitor_pid=$!
 finish() {
     kill "$monitor_pid" 2>/dev/null || true

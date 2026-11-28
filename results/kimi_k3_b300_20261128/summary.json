@@ -1,0 +1,31 @@
+[
+  {
+    "run_id": "resident-r1",
+    "case": "smoke-nospec",
+    "concurrency": 1,
+    "source": "resident-r1/smoke-nospec/c1.jsonl.gz",
+    "completed": 4,
+    "total_input_tokens": 4096,
+    "total_output_tokens": 512,
+    "request_throughput": 0.3287977916275153,
+    "output_throughput": 42.08611732832196,
+    "total_throughput": 378.77505595489765,
+    "median_ttft_ms": 389.73087948397733,
+    "p95_ttft_ms": 596.2179146765266,
+    "p99_ttft_ms": 616.60287891631,
+    "median_tpot_ms": 20.505882480170754,
+    "p95_tpot_ms": 20.507423921559724,
+    "p99_tpot_ms": 20.50752804096693,
+    "median_itl_ms": 20.513386989478022,
+    "p95_itl_ms": 20.603656792081892,
+    "p99_itl_ms": 21.241930763353594,
+    "median_e2e_latency_ms": 2994.0330509853084,
+    "p95_e2e_latency_ms": 3200.0458694034023,
+    "p99_e2e_latency_ms": 3220.34169308783,
+    "accept_length": null,
+    "spec_accepted_drafts": null,
+    "spec_proposed_drafts": null,
+    "spec_accept_rate_pooled": null,
+    "spec_request_coverage": null
+  }
+]

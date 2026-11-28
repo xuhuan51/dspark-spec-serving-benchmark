@@ -167,7 +167,7 @@ until curl --noproxy '*' --max-time 10 -fsS "$url/health_generate" > /dev/null 2
 done
 curl --noproxy '*' --max-time 12 -fsS "$url/server_info" > "$run_dir/server-info.json"
 capture_metrics > "$run_dir/metrics-before.prom"
-monitor &
+monitor 9>&- &
 monitor_pid=$!
 
 for c in "${concurrency[@]}"; do
