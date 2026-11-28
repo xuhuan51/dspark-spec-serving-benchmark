@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 if [[ $# != 3 || ! $3 =~ ^[[:alnum:]][[:alnum:]._-]*$ ]]; then
-    echo "Usage: $0 CONTAINER {smoke|baseline} RUN_ID" >&2
+    echo "Usage: $0 CONTAINER {smoke|baseline|baseline-c32} RUN_ID" >&2
     exit 2
 fi
 container=$1
@@ -11,6 +11,7 @@ run_id=$3
 case "$workload" in
     smoke) input=1024; output=128; prompts=4; warmup=2; concurrency=(1) ;;
     baseline) input=8192; output=1024; prompts=128; warmup=64; concurrency=(1 16) ;;
+    baseline-c32) input=8192; output=1024; prompts=128; warmup=64; concurrency=(32) ;;
     *) echo "Unknown workload: $workload" >&2; exit 2 ;;
 esac
 

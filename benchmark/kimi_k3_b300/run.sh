@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 if [[ $# != 3 || ! $3 =~ ^[[:alnum:]][[:alnum:]._-]*$ ]]; then
-    echo "Usage: $0 {smoke|baseline} {nospec|dspark|dflash2} RUN_ID" >&2
+    echo "Usage: $0 {smoke|baseline|baseline-c32} {nospec|dspark|dflash2} RUN_ID" >&2
     exit 2
 fi
 workload=$1
@@ -12,16 +12,23 @@ run_id=$3
 case "$workload" in
     smoke) input=1024; output=128; prompts=4; warmup=2; concurrency=(1) ;;
     baseline) input=8192; output=1024; prompts=128; warmup=64; concurrency=(1 16) ;;
+    baseline-c32) input=8192; output=1024; prompts=128; warmup=64; concurrency=(32) ;;
     *) echo "Unknown workload: $workload" >&2; exit 2 ;;
 esac
 
 target=$(realpath -e -- "${TARGET_MODEL:?Set TARGET_MODEL to the Kimi-K3 MXFP4 directory}")
 image=${SGLANG_IMAGE:-lmsysorg/sglang:v0.5.22-cu130}
 port=${SERVING_PORT:-30000}
-startup_timeout=${STARTUP_TIMEOUT:-1500}
-bench_timeout=${BENCH_TIMEOUT:-1800}
+startup_timeout=${STARTUP_TIMEOUT:-7200}
+bench_timeout=${BENCH_TIMEOUT:-7200}
 [[ $port =~ ^[0-9]{1,5}$ && $startup_timeout =~ ^[1-9][0-9]*$ && $bench_timeout =~ ^[1-9][0-9]*$ ]]
 [[ -s "$target/config.json" && -s "$target/model.safetensors.index.json" ]]
+dataset_args=()
+if [[ -n ${DATASET_PATH:-} ]]; then
+    data=$(realpath -e -- "$DATASET_PATH")
+    [[ -s $data ]]
+    dataset_args=(--dataset-path /bench-dataset.json)
+fi
 
 draft=
 spec_args=()
@@ -72,6 +79,11 @@ sha256sum "$target/config.json" "$target/model.safetensors.index.json" > "$run_d
 printf "%s\n" "$(date -u +%FT%TZ)" > "$run_dir/started-at"
 
 mounts=(-v "$target:/model:ro" -v "$run_dir:/run-output" -v "$repo/benchmark/kimi_k3_b300:/bench-tools:ro")
+if [[ ${#dataset_args[@]} -ne 0 ]]; then
+    read -r dataset_sha _ < <(sha256sum -- "$data")
+    printf '%s %s\n' "$dataset_sha" "$(basename -- "$data")" > "$run_dir/dataset.sha256"
+    mounts+=(-v "$data:/bench-dataset.json:ro")
+fi
 if [[ -n $draft ]]; then
     [[ -s "$draft/config.json" ]]
     sha256sum "$draft/config.json" >> "$run_dir/model-metadata.sha256"
@@ -163,7 +175,7 @@ for c in "${concurrency[@]}"; do
     bench=(
         docker exec "$container" python3 /bench-tools/bench_with_metrics.py
         --backend sglang --host 127.0.0.1 --port "$port"
-        --dataset-name random --random-input-len "$input" --random-output-len "$output"
+        --dataset-name random "${dataset_args[@]}" --random-input-len "$input" --random-output-len "$output"
         --random-range-ratio 1.0 --num-prompts "$prompts" --request-rate inf --max-concurrency "$c"
         --seed 42 --warmup-requests "$warmup" --flush-cache --output-details --cache-report
         --output-file "/run-output/c$c.jsonl"

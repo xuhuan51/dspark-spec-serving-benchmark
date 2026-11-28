@@ -29,7 +29,7 @@
 | `dspark` | 原生 DSPARK，7 个草稿 token，匹配 Kimi-K3 的 draft，ReplaySSM | 冻结的原生投机基线 |
 | `dflash2` | DFLASH 入口加载 Kimi-K3 DFlash2 draft，block size 8，ReplaySSM | 第二种草稿方案。在该组合通过 smoke 后纳入对照 |
 
-先跑 `nospec` 和 `dspark` 的 smoke（1,024 输入 / 128 输出、并发 1、4 请求、2 轮预热），检查启动、返回、指标和清理。然后跑 baseline（8,192 输入 / 1,024 输出、并发 1 和 16、各 128 请求、64 次预热）。至少三轮配对，交替组顺序。DFlash2 通过同样的 smoke 后加入相同负载。公开表用于核对测试口径和结果量级。
+先跑 `nospec` 和 `dspark` 的 smoke（1,024 输入 / 128 输出、并发 1、4 请求、2 轮预热），检查启动、返回、指标和清理。然后跑 baseline（8,192 输入 / 1,024 输出、并发 1 和 16、各 128 请求、64 次预热）。用 `baseline-c32` 将同样的固定负载补测到并发 32，同时检查服务的实际运行槽位和队列。至少三轮配对，交替组顺序。DFlash2 通过同样的 smoke 后加入相同负载。公开表用于核对测试口径和结果量级。
 
 后续用同一份多轮请求记录回放，保持会话内顺序、采样参数和输出上限一致。加入个人改动后，以对应的原生投机组为基线，独立量化增量。
 
@@ -53,6 +53,7 @@ docker run --pull never --rm --gpus all --network host --ipc host \
 export TARGET_MODEL=/path/to/Kimi-K3
 export DSPARK_MODEL=/path/to/Kimi-K3-DSpark
 export DFLASH2_MODEL=/path/to/Kimi-K3-DFlash2
+export DATASET_PATH=/path/to/ShareGPT_V3_unfiltered_cleaned_split.json
 export SERVING_PORT=30000
 
 bash benchmark/kimi_k3_b300/run.sh smoke nospec smoke-01
@@ -73,6 +74,7 @@ export DATASET_PATH=/path/to/ShareGPT_V3_unfiltered_cleaned_split.json
 export SERVING_PORT=30000
 bash benchmark/kimi_k3_b300/bench_resident.sh K3_CONTAINER smoke warm-r1
 bash benchmark/kimi_k3_b300/bench_resident.sh K3_CONTAINER baseline warm-r1
+bash benchmark/kimi_k3_b300/bench_resident.sh K3_CONTAINER baseline-c32 warm-r1
 ```
 
 常驻容器由同一运行镜像启动，并挂载 `/run-output` 与 `/bench-tools`。结果保存在该容器输出挂载下的 `measurements/<RUN_ID>/<workload>/`。关闭投机与原生 DSpark 的 draft worker 在引擎启动时确定。要测另一种配置，需在独立服务上启动该配置。

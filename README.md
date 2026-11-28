@@ -11,6 +11,7 @@ This project evaluates native DSpark serving for **Kimi-K3 MXFP4 on a single 8×
 | Stage | Workload | Comparison |
 | --- | --- | --- |
 | Fixed-length baseline | 8,192 input / 1,024 output tokens at concurrency 1 and 16 | Speculation off vs. native DSpark |
+| High-concurrency follow-up | Same 8,192 / 1,024 workload at concurrency 32 | Check how throughput and TPOT gains change under load |
 | Multi-turn replay | The same recorded conversation turns in both runs | Measured acceptance length, output throughput, and latency |
 
 Record the SGLang and model revisions, GPU topology, launch arguments, and the effective running-request limit. Measure output tokens/s, TTFT, and TPOT in both modes. For DSpark, also record accepted tokens per verification step. Keep the synthetic and multi-turn runs in separate result sets.
