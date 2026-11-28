@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw Kimi-K3/B300 figures from the validated team measurement summaries."""
+"""Draw Kimi-K3/B300 figures from the validated measurement summaries."""
 
 import argparse
 import json
@@ -54,7 +54,7 @@ def quant_figure(summary, output):
     handles, labels_legend = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels_legend, ncol=2, loc="upper center", bbox_to_anchor=(.5, .92), frameon=False)
     fig.text(.5, .025,
-             "Team summaries | random 8192 input / 1024 output | C1/C16: low-latency; C64: high-throughput\n"
+             "Measurement summaries | random 8192 input / 1024 output | C1/C16: low-latency; C64: high-throughput\n"
              "Each pair shares the recorded quantization, profile and concurrency. GPU count and runtime revisions were not recorded.",
              ha="center", va="bottom", fontsize=10, color="#566475", linespacing=1.5)
     fig.tight_layout(rect=(0, .14, 1, .84))
@@ -93,7 +93,7 @@ def pd_figure(summary, data_dir, output):
     fig.suptitle("Kimi-K3 on B300 | Standalone and PD low-latency configurations",
                  fontsize=15, weight="bold", y=.98)
     fig.text(.5, .035,
-             "Team summaries | random 8192/1024, C32, 64 requests, DSpark, cache flush\n"
+             "Measurement summaries | random 8192/1024, C32, 64 requests, DSpark, cache flush\n"
              "Bars: arithmetic mean of two runs; dots: reported runs. GPU budgets and profile settings differ.",
              ha="center", va="bottom", fontsize=10, color="#566475", linespacing=1.5)
     fig.tight_layout(rect=(0, .16, 1, .88))

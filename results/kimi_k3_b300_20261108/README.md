@@ -1,6 +1,6 @@
-# Kimi-K3 / NVIDIA B300 team measurements
+# Kimi-K3 / NVIDIA B300 measurements
 
-These are team measurement summaries supplied and confirmed by the project
+These are measurement summaries supplied and confirmed by the project
 maintainer on 2026-11-08. This directory contains two experiment groups from the
 provided notes: 12 quantization/speculation cases and 10 PD/standalone run records.
 The import date is not the experiment date.

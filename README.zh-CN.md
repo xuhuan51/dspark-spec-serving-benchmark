@@ -1,7 +1,7 @@
 # Kimi-K3 B300 推理评测与 DSpark 多卡优化
 
 <p align="center">
-  <b>整理 Kimi-K3 在 NVIDIA B300 上的团队实测，并保留 A30 上的 DSpark 调度与 CUDA Graph 优化。</b>
+  <b>整理 Kimi-K3 在 NVIDIA B300 上的实测记录，并保留 A30 上的 DSpark 调度与 CUDA Graph 优化。</b>
 </p>
 
 <p align="center">
@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="#kimi-k3b300-团队实测">Kimi-K3 / B300</a> ·
-  <a href="reports/kimi_k3_b300_team_benchmark_20261108.md">团队评测报告</a> ·
+  <a href="#kimi-k3b300-实测记录">Kimi-K3 / B300</a> ·
+  <a href="reports/kimi_k3_b300_team_benchmark_20261108.md">B300 评测报告</a> ·
   <a href="results/kimi_k3_b300_20261108">数据记录</a> ·
   <a href="#dsparka30-多卡优化">DSpark / A30</a>
 </p>
@@ -21,13 +21,13 @@
 
 | 实验方向 | 工作内容 | 仓库产物 |
 | --- | --- | --- |
-| **Kimi-K3 / B300 / SGLang** | 团队量化、DSpark 与单机 / PD 配置实测的整理分析 | 22 条记录、指标校验、资源归一对照和图表 |
+| **Kimi-K3 / B300 / SGLang** | 量化、DSpark 与单机 / PD 配置实测的整理分析 | 22 条记录、指标校验、资源归一对照和图表 |
 | **Qwen3.8 / A30 / vLLM** | 验证预算调度与按形状选择 CUDA Graph | 框架适配代码、配对 GPU 实验与冻结结果档案 |
 
-B300 数据由项目维护者提供并确认为**团队实测**。本次更新整理已有记录并提供离线复核；
+B300 实测记录由项目维护者提供并确认。本次更新整理已有记录并提供离线复核；
 原有 A30 框架优化保留自己的实现和验证范围。
 
-## Kimi-K3：B300 团队实测
+## Kimi-K3：B300 实测记录
 
 ### 量化与 DSpark 对照
 
@@ -87,7 +87,7 @@ python3 -m pip install -r assets/requirements.txt
 python3 assets/generate_kimi_k3_b300_figures.py
 ```
 
-当前输入是团队汇总快照，未附原始逐请求日志、完整启动命令、软件 / 权重 revision 和语义质量评测。
+当前输入是实测记录的汇总，未附原始逐请求日志、完整启动命令、软件 / 权重 revision 和语义质量评测。
 上述命令用于复核已有汇总和计算，不启动 GPU 服务。
 
 ## DSpark：A30 多卡优化

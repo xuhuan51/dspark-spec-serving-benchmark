@@ -1,7 +1,7 @@
 # Kimi-K3 B300 Serving & DSpark
 
 <p align="center">
-  <b>Team measurements for Kimi-K3 on NVIDIA B300, alongside workload-aware DSpark optimization on A30.</b>
+  <b>Measurements for Kimi-K3 on NVIDIA B300, alongside workload-aware DSpark optimization on A30.</b>
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="#kimi-k3-on-b300">Kimi-K3 / B300</a> ·
-  <a href="reports/kimi_k3_b300_team_benchmark_20261108.md">Team Benchmark Report</a> ·
+  <a href="reports/kimi_k3_b300_team_benchmark_20261108.md">B300 Benchmark Report</a> ·
   <a href="results/kimi_k3_b300_20261108">Measurement Records</a> ·
   <a href="#dspark-on-a30">DSpark / A30</a>
 </p>
@@ -21,11 +21,11 @@ This repository studies LLM serving through two workload-specific tracks:
 
 | Track | Scope | Artifacts |
 | --- | --- | --- |
-| **Kimi-K3 / B300 / SGLang** | Team measurement summaries for quantization, DSpark and standalone/PD configurations | 22 records, metric validation, resource-normalized analysis and figures |
+| **Kimi-K3 / B300 / SGLang** | Measurement summaries for quantization, DSpark and standalone/PD configurations | 22 records, metric validation, resource-normalized analysis and figures |
 | **Qwen3.8 / A30 / vLLM** | Verification-budget scheduling and shape-aware CUDA Graph dispatch | Runtime adapters, paired GPU experiments and frozen result archives |
 
-The B300 measurements were supplied and confirmed as **team measurements** by the
-maintainer. This update organizes recorded results and provides offline analysis;
+The maintainer supplied and confirmed the B300 measurement summaries.
+This update organizes recorded results and provides offline analysis;
 the existing A30 runtime changes have their own implementation and validation scope.
 
 ## Kimi-K3 on B300
@@ -94,9 +94,9 @@ python3 -m pip install -r assets/requirements.txt
 python3 assets/generate_kimi_k3_b300_figures.py
 ```
 
-The input is a team summary snapshot. Original request logs, complete launch
-commands, model/runtime revisions and semantic quality evaluations were not
-included. These commands validate and analyze the recorded summaries without
+The input is a snapshot of the measurement summaries. Original request logs,
+complete launch commands, model/runtime revisions and semantic quality
+evaluations were not included. These commands validate and analyze the recorded summaries without
 launching GPU services.
 
 ## DSpark on A30
