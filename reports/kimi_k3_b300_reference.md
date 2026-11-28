@@ -98,7 +98,7 @@ bash benchmark/kimi_k3_b300/bench_resident.sh K3_CONTAINER baseline-c32 warm-r1
 
 汇报投机收益时使用整机**输出 token/s**；对照公开表时单独报告**输入＋输出 token/s/GPU**。保留引擎的接受长度定义和原始值。Nsight 单独抓取短窗口，区分 draft、target verify、状态提交与 NCCL，正式吞吐由未开 profiler 的重复运行给出。
 
-本项目的真机推理结果待测。可离线复核六条公开参考数据。
+[首轮真机对照及原始记录](../results/kimi_k3_b300_20261128/README.md)覆盖关投机和原生 DSpark 的 C1 / C16 / C32。下方命令可离线复核六条公开参考数据。
 
 ```bash
 python3 benchmark/kimi_k3_b300/analyze.py --check
