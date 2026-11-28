@@ -26,10 +26,12 @@
 | 模式 | 配置 | 用途 |
 | --- | --- | --- |
 | `nospec` | 关闭投机，SGLang 自回归生成 | 本项目的端到端基线 |
-| `dspark` | 原生 DSPARK，7 个草稿 token，匹配 Kimi-K3 的 draft，ReplaySSM | 冻结的原生投机基线 |
+| `dspark` | 原生 DSPARK，7 个草稿 token、验证窗口 8，使用 Kimi-K3 draft 与 ReplaySSM | 冻结的原生投机基线 |
 | `dflash2` | DFLASH 入口加载 Kimi-K3 DFlash2 draft，block size 8，ReplaySSM | 第二种草稿方案。在该组合通过 smoke 后纳入对照 |
 
 先跑 `nospec` 和 `dspark` 的 smoke（1,024 输入 / 128 输出、并发 1、4 请求、2 轮预热），检查启动、返回、指标和清理。然后跑 baseline（8,192 输入 / 1,024 输出、并发 1 和 16、各 128 请求、64 次预热）。用 `baseline-c32` 将同样的固定负载补测到并发 32，同时检查服务的实际运行槽位和队列。至少三轮配对，交替组顺序。DFlash2 通过同样的 smoke 后加入相同负载。公开表用于核对测试口径和结果量级。
+
+B300 本地的 DSpark 草稿配置与 [RadixArk/Kimi-K3-DSpark](https://huggingface.co/RadixArk/Kimi-K3-DSpark) 的 `56ce616ad7486f0e96cbb51ef23ed5a1bce1d92d` 版本 SHA-256 一致，草稿权重文件约 4.5 GB。
 
 后续用同一份多轮请求记录回放，保持会话内顺序、采样参数和输出上限一致。加入个人改动后，以对应的原生投机组为基线，独立量化增量。
 
