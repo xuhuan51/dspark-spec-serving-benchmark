@@ -1,0 +1,61 @@
+Kimi-K3 TP8 communication probe in the serving image
+2026-11-28 Asia/Shanghai
+
+Ran the repository check_tp8.py using torch.distributed.run, eight ranks,
+one rank per GPU, in lmsysorg/sglang:v0.5.22-cu130. The container wrapper
+waited up to 115 seconds, with a 5-second kill grace period.
+
+All eight ranks verified both all-reduce tensors. The process group did
+not exit on its own before the wrapper timeout. No model was loaded.
+The per-rank wall times in this log are from the probe rather than
+steady-state bandwidth measurements.
+
+2026-11-28 15:02:26 CST
+sha256:b7df4d07a9200eafde320a0ccd5de2efd0c4c047c8116f3233c7fd582c319db5 baa9befa381511cd4d56f83980951e5a45fffc6d
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+[W1128 07:03:04.056697917 socket.cpp:207] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+rank=7 cuda=7 starting
+rank=1 cuda=1 starting
+rank=5 cuda=5 starting
+rank=4 cuda=4 starting
+rank=0 cuda=0 starting
+rank=2 cuda=2 starting
+rank=6 cuda=6 starting
+rank=3 cuda=3 starting
+[W1128 07:03:45.425741922 socket.cpp:207] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1128 07:03:46.674645237 socket.cpp:207] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1128 07:03:46.723852164 socket.cpp:207] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1128 07:03:46.765092162 socket.cpp:207] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1128 07:03:46.776523408 socket.cpp:207] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1128 07:03:46.790694011 socket.cpp:207] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1128 07:03:46.792053265 socket.cpp:207] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1128 07:03:46.793130306 socket.cpp:207] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+rank=4 bytes=4 elapsed_s=0.958208 status=ok
+rank=5 bytes=4 elapsed_s=0.984925 status=ok
+rank=7 bytes=4 elapsed_s=0.927981 status=ok
+rank=0 bytes=4 elapsed_s=0.970981 status=ok
+rank=6 bytes=4 elapsed_s=1.031428 status=ok
+rank=1 bytes=4 elapsed_s=1.012963 status=ok
+rank=3 bytes=4 elapsed_s=1.000580 status=ok
+rank=2 bytes=4 elapsed_s=0.941995 status=ok
+rank=4 bytes=8388608 elapsed_s=0.999084 status=ok
+rank=7 bytes=8388608 elapsed_s=0.882854 status=ok
+rank=3 bytes=8388608 elapsed_s=0.758865 status=ok
+rank=2 bytes=8388608 elapsed_s=0.725298 status=ok
+rank=1 bytes=8388608 elapsed_s=0.803768 status=ok
+rank=5 bytes=8388608 elapsed_s=0.937762 status=ok
+rank=0 bytes=8388608 elapsed_s=0.839337 status=ok
+torch=2.14.1+cu130 cuda=13.0 nccl=(2, 30, 7)
+rank=6 bytes=8388608 elapsed_s=0.836755 status=ok
+W1128 07:04:24.556000 8 torch/distributed/elastic/agent/server/api.py:753] Received 15 death signal, shutting down workers
+IMAGE_PROBE_EXIT 137
+0, 0 MiB
+1, 0 MiB
+2, 0 MiB
+3, 0 MiB
+4, 0 MiB
+5, 0 MiB
+6, 0 MiB
+7, 0 MiB

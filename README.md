@@ -17,6 +17,8 @@ Record the SGLang and model revisions, GPU topology, launch arguments, and the e
 
 [Launch and benchmark procedure](reports/kimi_k3_b300_reference.md#复测步骤) · [Reference data](results/kimi_k3_b300_20261108/README.md)
 
+[Current run and communication diagnostics](results/kimi_k3_b300_20261128/README.md)
+
 ## Public baseline
 
 SGLang's published 8×B300 data uses SGLang v0.5.18 at `71de97b2` and fixes the DSpark acceptance length at **4.5**. The public throughput column counts **input + output tokens/s/GPU**. The planned run measures acceptance on the submitted prompts and reports output throughput separately. [SGLang benchmark conditions](https://github.com/sgl-project/sglang/blob/main/docs/cookbook/autoregressive/Moonshotai/Kimi-K3.mdx#L208-L212)

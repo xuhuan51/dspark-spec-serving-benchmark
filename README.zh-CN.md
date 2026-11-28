@@ -17,6 +17,8 @@
 
 [启动与压测步骤](reports/kimi_k3_b300_reference.md#复测步骤) · [公开参考数据](results/kimi_k3_b300_20261108/README.md)
 
+[当前复测与通信预检](results/kimi_k3_b300_20261128/README.md)
+
 ## 公开参考
 
 SGLang 的公开成绩使用 8×B300、SGLang v0.5.18（`71de97b2`），并将 DSpark 接受长度设为 **4.5**。公开表的吞吐是**输入＋输出 token/s/GPU**。本项目的复测会记录实际接受长度，并单独统计输出吞吐。 [SGLang 测试条件](https://github.com/sgl-project/sglang/blob/main/docs/cookbook/autoregressive/Moonshotai/Kimi-K3.mdx#L208-L212)

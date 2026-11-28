@@ -64,6 +64,19 @@ bash benchmark/kimi_k3_b300/run.sh baseline dspark r1
 bash benchmark/kimi_k3_b300/run.sh smoke dflash2 smoke-01
 ```
 
+### 常驻服务重复压测
+
+服务需要常驻时，用 `bench_resident.sh` 附着到已经启动的容器。压测控制器负责准备输入、等待健康探针、采集指标和退出自己的采样进程。服务继续运行。通过固定的本地 ShareGPT JSON 生成随机长度数据，记录原文件哈希，内网环境可离线运行。
+
+```bash
+export DATASET_PATH=/path/to/ShareGPT_V3_unfiltered_cleaned_split.json
+export SERVING_PORT=30000
+bash benchmark/kimi_k3_b300/bench_resident.sh K3_CONTAINER smoke warm-r1
+bash benchmark/kimi_k3_b300/bench_resident.sh K3_CONTAINER baseline warm-r1
+```
+
+常驻容器由同一运行镜像启动，并挂载 `/run-output` 与 `/bench-tools`。结果保存在该容器输出挂载下的 `measurements/<RUN_ID>/<workload>/`。关闭投机与原生 DSpark 的 draft worker 在引擎启动时确定。要测另一种配置，需在独立服务上启动该配置。
+
 ### 日志与指标
 
 每个模式写入 `outputs/kimi-k3-b300/<RUN_ID>/<workload>-<mode>/`。可以用 `tail -f` 跟踪 `server.log` 和当前 `c*-benchmark.log`。
