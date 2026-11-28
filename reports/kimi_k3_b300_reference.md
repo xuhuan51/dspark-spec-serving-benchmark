@@ -14,67 +14,74 @@
 
 ## 复测步骤
 
-本轮计划使用 `lmsysorg/sglang:v0.5.22-cu130`。记录容器镜像摘要和实际权重版本。启动前记录 `nvidia-smi topo -m`、NVLink 状态和 NCCL all-reduce 带宽，并确认本轮使用的 8 张卡可用。
+### 固定部署条件
 
-### 启动服务
+- 硬件采用单节点 8×B300、TP8、DCP1，共置 Prefill 和 Decode。
+- 运行时使用本地 [`lmsysorg/sglang:v0.5.22-cu130` 镜像](https://github.com/sgl-project/sglang/tree/baa9befa381511cd4d56f83980951e5a45fffc6d)。脚本记录镜像摘要、模型配置和分片索引哈希。
+- 各组使用同一份 Kimi-K3 MXFP4，关闭自定义 AllReduce，使通信经 NCCL。上下文上限 16,384，`mem-fraction-static=0.85`，请求上限设为 32。实际可运行请求数由 `server_info` 和启动日志核对。
+- 服务串行启动并绑定回环地址。各模式复用同一 workload、随机种子和缓存处理方式。真实接受长度由服务实测。运行脚本允许本地 Kimi-K3 checkpoint 自带的 processor 代码，并以只读方式挂载模型目录。
 
-在配置好 SGLang 的 Bash 环境中设置两份权重路径。先设 `MODE=nospec` 启动基线，完成该组压测后退出服务，将模式改成 `dspark` 再启动。两组依次运行。
+### 对照组与运行顺序
 
-```bash
-export MODEL_PATH=/path/to/Kimi-K3
-export DRAFT_MODEL_PATH=/path/to/Kimi-K3-DSpark
-export MODE=nospec
-export PORT=30000
-export RUN_ID=r1
+| 模式 | 配置 | 用途 |
+| --- | --- | --- |
+| `nospec` | 关闭投机，SGLang 自回归生成 | 本项目的端到端基线 |
+| `dspark` | 原生 DSPARK，7 个草稿 token，匹配 Kimi-K3 的 draft，ReplaySSM | 冻结的原生投机基线 |
+| `dflash2` | DFLASH 入口加载 Kimi-K3 DFlash2 draft，block size 8，ReplaySSM | 第二种草稿方案。在该组合通过 smoke 后纳入对照 |
 
-args=(
-  --model-path "$MODEL_PATH"
-  --tp-size 8
-  --context-length 16384
-  --mem-fraction-static 0.85
-  --max-running-requests 32
-  --host 127.0.0.1
-  --port "$PORT"
-)
+先跑 `nospec` 和 `dspark` 的 smoke（1,024 输入 / 128 输出、并发 1、4 请求、2 轮预热），检查启动、返回、指标和清理。然后跑 baseline（8,192 输入 / 1,024 输出、并发 1 和 16、各 128 请求、64 次预热）。至少三轮配对，交替组顺序。DFlash2 通过同样的 smoke 后加入相同负载。公开表用于核对测试口径和结果量级。
 
-if [[ "$MODE" == dspark ]]; then
-  args+=(
-    --speculative-algorithm DSPARK
-    --speculative-draft-model-path "$DRAFT_MODEL_PATH"
-    --speculative-dspark-block-size 7
-    --enable-linear-replayssm-spec
-  )
-fi
+后续用同一份多轮请求记录回放，保持会话内顺序、采样参数和输出上限一致。加入个人改动后，以对应的原生投机组为基线，独立量化增量。
 
-unset SGLANG_SIMULATE_ACC_LEN
-mkdir -p outputs
-python3 -m sglang.launch_server "${args[@]}" 2>&1 | tee "outputs/${MODE}-${RUN_ID}-server.log"
-```
+### 在部署镜像中检查 TP8
 
-### 压测 8K/1K
-
-服务就绪后，在另一个 shell 设置对应的 `MODE`、`PORT` 和 `RUN_ID`。同一轮的两种模式使用同一个随机种子。
+先查看 `nvidia-smi topo -m`、`nvidia-smi nvlink -s` 和计算进程。下列探针对空闲的 8 卡运行，每个 rank 都校验 4 字节和 8 MiB 的 AllReduce。探针完成时间包含同步和初始化，另用 NCCL Tests 采集通信带宽。 [NCCL Tests](https://github.com/NVIDIA/nccl-tests)
 
 ```bash
-export MODE=nospec
-export PORT=30000
-export RUN_ID=r1
-
-mkdir -p outputs
-for concurrency in 1 16; do
-  python3 -m sglang.benchmark.serving \
-    --backend sglang --host 127.0.0.1 --port "$PORT" \
-    --dataset-name random \
-    --random-input-len 8192 --random-output-len 1024 --random-range-ratio 1.0 \
-    --num-prompts 128 --request-rate inf --max-concurrency "$concurrency" \
-    --seed 42 --warmup-requests 64 --flush-cache --output-details \
-    --output-file "outputs/${MODE}-${RUN_ID}-c${concurrency}.jsonl"
-done
+export SGLANG_IMAGE=lmsysorg/sglang:v0.5.22-cu130
+docker run --pull never --rm --gpus all --network host --ipc host \
+  -v "$PWD/benchmark/kimi_k3_b300/check_tp8.py:/tmp/k3_tp8_probe.py:ro" \
+  --entrypoint timeout "$SGLANG_IMAGE" -k 5s 115s \
+  python3 -m torch.distributed.run --standalone --nproc-per-node=8 /tmp/k3_tp8_probe.py
 ```
 
-至少跑三轮配对对照，交替两组启动顺序，为每轮使用新的 `RUN_ID`。保存输出吞吐、TTFT / TPOT 的 P50 和 P95、失败请求数、实际运行请求上限以及 DSpark 的实际接受长度。随后使用同一份多轮请求记录回放，保留会话内顺序，并将回放结果单独记录。
+### 运行服务与压测
 
-本项目真机结果待运行。可以先离线校验公开参考值。
+从仓库根目录运行。目标模型及 draft 目录以只读方式挂载到容器。每次调用负责启动服务、等待模型生成探针、压测、采样和清理该次容器。共享节点需在空闲时运行。
+
+```bash
+export TARGET_MODEL=/path/to/Kimi-K3
+export DSPARK_MODEL=/path/to/Kimi-K3-DSpark
+export DFLASH2_MODEL=/path/to/Kimi-K3-DFlash2
+export SERVING_PORT=30000
+
+bash benchmark/kimi_k3_b300/run.sh smoke nospec smoke-01
+bash benchmark/kimi_k3_b300/run.sh smoke dspark smoke-01
+bash benchmark/kimi_k3_b300/run.sh baseline nospec r1
+bash benchmark/kimi_k3_b300/run.sh baseline dspark r1
+
+# Repeat with reversed order for r2.
+bash benchmark/kimi_k3_b300/run.sh smoke dflash2 smoke-01
+```
+
+### 日志与指标
+
+每个模式写入 `outputs/kimi-k3-b300/<RUN_ID>/<workload>-<mode>/`。可以用 `tail -f` 跟踪 `server.log` 和当前 `c*-benchmark.log`。
+
+| 文件 | 核对内容 |
+| --- | --- |
+| `image.txt`、`model-metadata.sha256`、`launch.sh`、`c*-command.sh` | 镜像、配置、启动和压测原参 |
+| `topology.txt`、`nvlink.txt`、`gpus-before.csv`、`gpus-after.csv` | 拓扑、NVLink 及运行前后的卡状态 |
+| `server.log`、`server-info.json` | 权重加载、CUDA Graph、后端、KV / KDA 池、实际运行并发上限、异常 |
+| `gpu.csv`、`metrics*.prom`、`c*-metrics-before.prom`、`c*-metrics-after.prom` | 各卡利用率、显存、功耗，及服务的运行 / 排队、缓存和投机计数 |
+| `c*.jsonl`、`c*-benchmark.log` | 完成请求数、实际输入输出 token、输出 token/s、TTFT / TPOT P50 与 P95、`accept_length`、逐请求端到端耗时和草稿计数 |
+| `complete`、`cleanup.log` | 核对全部请求完成，再确认该次服务退出和显存释放 |
+
+客户端复用固定版本的 SGLang 压测逻辑，并保存流式响应末尾的逐请求草稿计数。整场接受率按成功请求的实际接受草稿数总和除以提议草稿数总和，两个计数均排除 bonus token。另保留带时间戳的 SGLang 接受率采样。
+
+汇报投机收益时使用整机**输出 token/s**；对照公开表时单独报告**输入＋输出 token/s/GPU**。保留引擎的接受长度定义和原始值。Nsight 单独抓取短窗口，区分 draft、target verify、状态提交与 NCCL，正式吞吐由未开 profiler 的重复运行给出。
+
+本项目的真机推理结果待测。可离线复核六条公开参考数据。
 
 ```bash
 python3 benchmark/kimi_k3_b300/analyze.py --check

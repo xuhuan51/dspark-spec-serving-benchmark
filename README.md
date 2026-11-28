@@ -4,7 +4,7 @@
 
 This project evaluates native DSpark serving for **Kimi-K3 MXFP4 on a single 8×NVIDIA B300 node** with SGLang. The first run will compare speculative decoding off and on under the same model, GPU budget, and workload.
 
-**Status** — The reproduction procedure and public reference data are ready. The project's own GPU benchmark is pending.
+**Status** — The run scripts, log collection, and public reference data are ready. The project's own GPU benchmark is pending.
 
 ## Reproduction
 
