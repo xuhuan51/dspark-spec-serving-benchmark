@@ -46,7 +46,7 @@ ALL_REDUCE GPUs=0,1
     33554432       8388608     float     sum      -1  1196.11   28.05   28.05       0  1197.40   28.02   28.02       0
     67108864      16777216     float     sum      -1  2344.00   28.63   28.63       0  2329.70   28.81   28.81       0
 # Out of bounds values : 0 OK
-# Avg bus bandwidth    : 25.0915 
+# Avg bus bandwidth    : 25.0915
 NCCL_EXIT 0
 ALL_REDUCE GPUs=0,1,2,3,4,5,6,7
 
@@ -121,4 +121,3 @@ Cleanup verification
 
 == NVIDIA FAULT LOGS DURING CHECK ==
 -- No entries --
-
