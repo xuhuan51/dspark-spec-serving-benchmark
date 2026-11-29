@@ -1,66 +1,84 @@
-# Kimi-K3 / B300 投机解码基准
+<h1 align="center">DSpark Serving Benchmark</h1>
 
-[English](README.md) · **简体中文**
+<p align="center">
+  <strong>Kimi-K3 在 NVIDIA B300 上的投机解码性能实测</strong>
+</p>
 
-在单机 **8×NVIDIA B300** 上以 SGLang 部署 **Kimi-K3 MXFP4**，测量接入原生 DSpark 后的生成吞吐、延迟和显存预算。已完成客户端并发 **1、16、32** 下关投机与开启 DSpark 的六组对照，每组 128 个正式请求。
+<p align="center">
+  8× B300 &nbsp;·&nbsp; Kimi-K3 MXFP4 &nbsp;·&nbsp; SGLang &nbsp;·&nbsp; ReplaySSM
+</p>
 
-[完整实验记录](results/kimi_k3_b300_20261128/README.md) · [部署与复跑步骤](reports/kimi_k3_b300_reference.md#复测步骤) · [逐请求数据与监控](results/kimi_k3_b300_20261128/runs)
+<p align="center">
+  <a href="#性能对照">性能对照</a> &nbsp;·&nbsp;
+  <a href="#实验复现">实验复现</a> &nbsp;·&nbsp;
+  <a href="results/kimi_k3_b300_20261128/README.md">实验记录</a> &nbsp;·&nbsp;
+  <a href="README.md">English</a>
+</p>
 
-## 真机对照
+---
 
-![8×B300 上并发 1、16、32 的整机输出吞吐、TPOT P50 和端到端 P95，关投机和 DSpark 对照](assets/kimi-k3-b300-dspark.png)
+在相同模型、节点与负载下，对比原生 DSpark 和常规自回归解码，验证不同客户端并发下的吞吐与延迟收益。
 
-| 客户端并发 | 整机输出 token/s | 吞吐收益 | TTFT P95（秒） | TPOT P50（ms） | 端到端 P95（秒） | 草稿接受率 |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 45.44 → 188.90 | **4.16×** | 1.37 → 1.39 | 20.69 → 3.69 | 22.55 → 6.72 | 84.70% |
-| 16 | 293.46 → 423.89 | **+44.4%** | 20.66 → 15.95 | 40.71 → 32.84 | 56.17 → 53.63 | 84.94% |
-| 32 | 321.50 → 507.73 | **+57.9%** | 39.81 → 36.49 | 68.60 → 48.56 | 94.74 → 95.15 | 84.77% |
+<table>
+  <tr>
+    <td align="center" width="33%"><h2>4.16×</h2>输出吞吐<br/><sub>并发 1</sub></td>
+    <td align="center" width="33%"><h2>−82.2%</h2>TPOT P50<br/><sub>并发 1</sub></td>
+    <td align="center" width="33%"><h2>+57.9%</h2>输出吞吐<br/><sub>并发 32</sub></td>
+  </tr>
+</table>
 
-箭头按关投机到开启 DSpark 的顺序展示。吞吐按整机实际输出 token 计算。TTFT 为首 token 到达时间，TPOT 为首 token 以后每个输出 token 的平均耗时。草稿接受率按成功请求的接受草稿总数除以提议草稿总数。 [完整延迟分位数与草稿计数](results/kimi_k3_b300_20261128/summary.json)
+## 性能对照
 
-## 吞吐、尾延迟与显存预算
+![8×B300 上三种并发的整机输出吞吐与 TPOT P50 对照](assets/dspark-serving-overview.svg)
 
-开启 DSpark 时，客户端并发从 16 提至 32，整机输出吞吐从 **423.89 增至 507.73 token/s（+19.8%）**，端到端 P95 从 **53.63 升至 95.15 秒**。C32 对照中，DSpark 将 TPOT P50 从 68.60 降至 48.56 ms，两组端到端 P95 都约为 95 秒。
+| 客户端并发 | 整机输出 token/s（关 → 开） | 吞吐倍率 | TPOT P50 降幅 | 草稿接受率 |
+| :---: | ---: | ---: | ---: | ---: |
+| 1 | 45.44 → 188.90 | **4.16×** | 82.2% | 84.70% |
+| 16 | 293.46 → 423.89 | **1.44×** | 19.3% | 84.94% |
+| 32 | 321.50 → 507.73 | **1.58×** | 29.2% | 84.77% |
 
-![并发 32 的逐请求端到端延迟分布，以及两种解码模式各自的运行请求与等待请求时序](assets/kimi-k3-b300-c32.png)
+吞吐按 8 卡整机实际输出 token 计算；TPOT 为首 token 之后每个输出 token 的平均耗时；草稿接受率按成功请求的实际接受数与提议数之和计算。
 
-C32 的 DSpark 组有 **41/45 次采样**观察到等待请求，服务端运行请求峰值为 **31**。两种模式使用相同的静态显存比例 **0.85**，服务端最大运行请求数均设为 **32**。
+**高并发下的性能权衡：** C32 的 TPOT P50 从 68.60 降至 48.56 ms，但端到端 P95 仍约为 95 秒（94.74 → 95.15 s）。DSpark 组 45 次调度采样中有 41 次存在等待请求。在相同静态显存比例（0.85）下，单卡 KDA 状态池从 280 降至 197 槽，目标模型 MLA KV 池从 637,888 降至 562,432 token。现有证据尚不足以确定尾延迟的具体成因。
 
-| 单卡资源 | 关投机 | 原生 DSpark |
-| --- | ---: | ---: |
-| KDA 状态池容量 | 280 槽 | 197 槽 |
-| 目标模型 MLA KV 池容量 | 637,888 token | 562,432 token |
-| C32 显存占用采样峰值 | 242.2 GiB | 244.4 GiB |
+[完整延迟及接受率数据](results/kimi_k3_b300_20261128/summary.json) · [延迟分布与调度曲线](assets/kimi-k3-b300-c32.png) · [显存分配与启动日志](results/kimi_k3_b300_20261128/deployment)
 
-排队数字来自服务端采样，缓存池容量来自引擎启动时的分配日志。 [关投机部署日志](results/kimi_k3_b300_20261128/deployment) · [DSpark 部署日志](results/kimi_k3_b300_20261128/deployment/dspark)
+## 实验配置
 
-## 实验设置
-
-| 条件 | 配置 |
+| 项目 | 配置 |
 | --- | --- |
-| 硬件与并行 | 单机 8×NVIDIA B300，TP8 / DCP1，Prefill 与 Decode 共置 |
-| 模型与运行时 | Kimi-K3 MXFP4，SGLang v0.5.22-cu130 |
-| DSpark | 匹配的 Kimi-K3 草稿模型，7 个草稿 token、验证窗口 8，启用 ReplaySSM |
-| 固定负载 | 8,192 输入 / 1,024 输出 token，随机负载，种子 42，贪心采样 |
-| 测量流程 | 每组预热 64 个请求，清空前缀缓存，再测量 128 个请求 |
-| 归档内容 | 逐请求延迟与草稿计数、Prometheus 快照、GPU 采样、启动参数、拓扑和服务日志 |
+| 硬件 | 单机 8× NVIDIA B300 |
+| 模型 / 引擎 | Kimi-K3 MXFP4 · SGLang v0.5.22-cu130 |
+| 并行方式 | TP8 / DCP1 · Prefill 与 Decode 共置 |
+| 投机解码 | 原生 DSpark · 匹配的草稿模型 · 7 个草稿 token · 验证窗口 8 · ReplaySSM |
+| 负载 | 8,192 输入 / 1,024 输出 token · 随机负载 · 种子 42 · 贪心采样 |
+| 测量 | C1 / C16 / C32 · 每组预热 64 个请求后清空前缀缓存 · 每组实测 128 个请求 · 六组全部完成 |
 
-本次结果来自同一节点的一轮配对。通信预检记录到 GPU 1 的 NVLink 处于 inactive 状态。两组沿用相同的节点和 NCCL 配置。 [启动参数和通信预检](results/kimi_k3_b300_20261128/README.md)
+**验证范围：** 2026-11-28 同一节点的一轮配对实验，通信预检发现 GPU 1 的 NVLink 为 inactive，两种模式沿用相同节点与 NCCL 配置。结果仅适用于本次负载及硬件条件；随机负载用于测量推理性能，不用于评估生成质量。
 
-## 复算、生成图表与复跑
+## 实验复现
 
-1. 在仓库根目录复算已归档的结果。脚本读取已完成的用例，并核对逐请求延迟及投机计数的覆盖情况。
+无需 GPU 即可复算归档指标：
 
-   ~~~bash
-   python3 benchmark/kimi_k3_b300/summarize_run.py results/kimi_k3_b300_20261128/runs
-   ~~~
+```bash
+git clone https://github.com/xuhuan51/dspark-spec-serving-benchmark.git
+cd dspark-spec-serving-benchmark
+python3 benchmark/kimi_k3_b300/summarize_run.py results/kimi_k3_b300_20261128/runs
+```
 
-2. 安装 Matplotlib 后，从归档的汇总指标、逐请求数据和调度采样重新生成两张图。
+安装 Matplotlib 后重新生成详细分析图：
 
-   ~~~bash
-   python3 assets/plot_b300_results.py
-   ~~~
+```bash
+python3 assets/plot_b300_results.py
+```
 
-3. 真机复跑需准备本地目标模型、草稿模型、固定版 SGLang 镜像和输入数据。先进行 smoke，再运行 C1/C16 基线和 C32 高并发用例。 [真机复跑步骤](reports/kimi_k3_b300_reference.md#复测步骤)
+真机复跑需准备目标模型、草稿模型、固定版镜像与输入数据，参见[部署与复测步骤](reports/kimi_k3_b300_reference.md#复测步骤)。
 
-仓库同时保留 SGLang 的公开参考数据，公开表使用**输入＋输出 token/s/GPU**及固定模拟接受长度 **4.5**。本次对照使用**整机输出 token/s**和实际草稿接受率。可运行 `python3 benchmark/kimi_k3_b300/analyze.py --check` 离线核对公开参考。 [公开记录和来源](results/kimi_k3_b300_20261108/README.md)
+## 实验资料
+
+| 资料 | 内容 |
+| --- | --- |
+| [完整实验记录](results/kimi_k3_b300_20261128/README.md) | 完整结果、测量口径及通信预检 |
+| [原始数据](results/kimi_k3_b300_20261128/runs) | 逐请求数据、GPU 采样与 Prometheus 指标 |
+| [部署日志](results/kimi_k3_b300_20261128/deployment) | 启动配置、拓扑及服务日志 |
+| [公开参考](results/kimi_k3_b300_20261108/README.md) | SGLang 公开数据采用输入＋输出 token/s/GPU 及模拟接受长度 4.5，不能直接与上文实测整机输出吞吐比较 |
