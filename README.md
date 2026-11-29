@@ -1,66 +1,84 @@
-# Kimi-K3 on B300 · DSpark Serving Benchmark
+<h1 align="center">DSpark Serving Benchmark</h1>
 
-**English** · [简体中文](README.zh-CN.md)
+<p align="center">
+  <strong>Speculative decoding for Kimi-K3 on NVIDIA B300</strong>
+</p>
 
-This benchmark measures the effect of native DSpark on Kimi-K3 MXFP4 serving with SGLang on a single **8× NVIDIA B300** node. The archived run compares autoregressive decoding and DSpark at client concurrency **1, 16, and 32**, with six completed cases and 128 measured requests per case.
+<p align="center">
+  8× B300 &nbsp;·&nbsp; Kimi-K3 MXFP4 &nbsp;·&nbsp; SGLang &nbsp;·&nbsp; ReplaySSM
+</p>
 
-[Benchmark record](results/kimi_k3_b300_20261128/README.md) · [Deployment and reproduction](reports/kimi_k3_b300_reference.md#复测步骤) · [Per-request data and metrics](results/kimi_k3_b300_20261128/runs)
+<p align="center">
+  <a href="#benchmark">Benchmark</a> &nbsp;·&nbsp;
+  <a href="#reproduce">Reproduce</a> &nbsp;·&nbsp;
+  <a href="results/kimi_k3_b300_20261128/README.md">Experiment log</a> &nbsp;·&nbsp;
+  <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-## Paired benchmark
+---
 
-![Paired output throughput, median time per output token, and end-to-end P95 at concurrency 1, 16, and 32](assets/kimi-k3-b300-dspark.png)
+A real-hardware benchmark of native DSpark versus autoregressive decoding, using the same model, node and workload at three client concurrency levels.
 
-| Client concurrency | Whole-node output tokens/s | Throughput gain | TTFT P95 (s) | TPOT P50 (ms) | End-to-end P95 (s) | Draft acceptance |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 45.44 → 188.90 | **4.16×** | 1.37 → 1.39 | 20.69 → 3.69 | 22.55 → 6.72 | 84.70% |
-| 16 | 293.46 → 423.89 | **+44.4%** | 20.66 → 15.95 | 40.71 → 32.84 | 56.17 → 53.63 | 84.94% |
-| 32 | 321.50 → 507.73 | **+57.9%** | 39.81 → 36.49 | 68.60 → 48.56 | 94.74 → 95.15 | 84.77% |
+<table>
+  <tr>
+    <td align="center" width="33%"><h2>4.16×</h2>Output throughput<br/><sub>Concurrency 1</sub></td>
+    <td align="center" width="33%"><h2>−82.2%</h2>Median TPOT<br/><sub>Concurrency 1</sub></td>
+    <td align="center" width="33%"><h2>+57.9%</h2>Output throughput<br/><sub>Concurrency 32</sub></td>
+  </tr>
+</table>
 
-Arrows read from speculation off to DSpark. Throughput counts generated tokens across the node. TTFT measures time to the first token. TPOT measures the average time per output token after the first. The draft acceptance column pools accepted and proposed drafts across successful requests. [Full latency percentiles and acceptance counts](results/kimi_k3_b300_20261128/summary.json)
+## Benchmark
 
-## Throughput, tail latency, and memory
+![Paired output throughput and median TPOT at C1, C16 and C32 on 8 B300 GPUs](assets/dspark-serving-overview.svg)
 
-With DSpark enabled, increasing client concurrency from 16 to 32 raised output throughput by **19.8%**, from **423.89 to 507.73 tokens/s**. End-to-end P95 rose from **53.63 to 95.15 s**. At C32, DSpark reduced median TPOT from 68.60 to 48.56 ms while the end-to-end P95 stayed around 95 s.
+| Client concurrency | Output tokens/s (off → DSpark) | Throughput speedup | Median TPOT reduction | Draft acceptance |
+| :---: | ---: | ---: | ---: | ---: |
+| 1 | 45.44 → 188.90 | **4.16×** | 82.2% | 84.70% |
+| 16 | 293.46 → 423.89 | **1.44×** | 19.3% | 84.94% |
+| 32 | 321.50 → 507.73 | **1.58×** | 29.2% | 84.77% |
 
-![C32 end-to-end latency distribution from individual requests and time series of running and waiting requests for each decoding mode](assets/kimi-k3-b300-c32.png)
+Throughput counts generated tokens across all eight GPUs; TPOT is time per output token after the first token. Draft acceptance is pooled across successful requests.
 
-At C32 with DSpark, the server reported waiting requests in **41 of 45** snapshots and peaked at **31 running requests**. The two cache pools below were allocated at startup under the same static memory fraction of **0.85** and the same scheduler limit of **32 running requests**.
+**High-concurrency trade-off.** At C32, median TPOT falls from 68.60 to 48.56 ms, but end-to-end P95 remains about 95 s (94.74 → 95.15 s). The DSpark run shows waiting requests in 41/45 scheduler snapshots. Under the same static memory fraction (0.85), KDA state capacity falls from 280 to 197 slots and target MLA KV capacity from 637,888 to 562,432 tokens per GPU. These observations do not establish a causal explanation for tail latency.
 
-| Per-GPU resource | Speculation off | Native DSpark |
-| --- | ---: | ---: |
-| KDA state pool capacity | 280 slots | 197 slots |
-| Target MLA KV pool capacity | 637,888 tokens | 562,432 tokens |
-| C32 peak GPU memory used (sampled) | 242.2 GiB | 244.4 GiB |
-
-Queue counts come from service snapshots. The state and KV figures come from the engine's allocation logs. [Baseline deployment evidence](results/kimi_k3_b300_20261128/deployment) · [DSpark deployment evidence](results/kimi_k3_b300_20261128/deployment/dspark)
+[Full latency and acceptance metrics](results/kimi_k3_b300_20261128/summary.json) · [Latency distribution and scheduler traces](assets/kimi-k3-b300-c32.png) · [Allocation and startup logs](results/kimi_k3_b300_20261128/deployment)
 
 ## Experimental setup
 
-| Setting | Value |
+| Component | Configuration |
 | --- | --- |
-| Hardware and parallelism | 1 node, 8× NVIDIA B300, TP8, DCP1, unified prefill and decode |
-| Model and runtime | Kimi-K3 MXFP4, SGLang v0.5.22-cu130 |
-| DSpark configuration | Matching Kimi-K3 draft checkpoint, 7 proposed tokens, verification window of 8, ReplaySSM enabled |
-| Fixed workload | 8,192 input / 1,024 output tokens, random workload, seed 42, greedy sampling |
-| Timing procedure | 64 warmup requests per case, prefix cache flush, then 128 measured requests |
-| Archived signals | Request latency and acceptance counters, Prometheus snapshots, GPU samples, launch arguments, topology and startup logs |
+| Hardware | 1 node · 8× NVIDIA B300 |
+| Target / engine | Kimi-K3 MXFP4 · SGLang v0.5.22-cu130 |
+| Parallelism | TP8 / DCP1 · colocated prefill and decode |
+| Speculation | Native DSpark · matching draft checkpoint · 7 proposed tokens · verification window 8 · ReplaySSM |
+| Workload | 8,192 input / 1,024 output tokens · random workload · seed 42 · greedy sampling |
+| Measurement | C1 / C16 / C32 · 64 warmup requests and prefix-cache flush per case · 128 measured requests per case · 6 completed cases |
 
-The scope is one paired run on the archived node. The communication preflight recorded inactive NVLink on GPU 1. Both modes used the same node and NCCL configuration. [Exact launch arguments and communication checks](results/kimi_k3_b300_20261128/README.md)
+**Scope:** One paired run on November 28, 2026. GPU 1 had inactive NVLink during the communication preflight; both modes used the same node and NCCL configuration. Results are workload- and hardware-specific, not a general speedup guarantee. The random workload measures serving performance, not generation quality.
 
-## Reproduce and inspect
+## Reproduce
 
-1. To recompute the archived run summaries, run the command below from the repository root. It reads the completed cases and checks per-request latency and speculative counter coverage.
+Recompute the archived metrics without GPUs:
 
-   ~~~bash
-   python3 benchmark/kimi_k3_b300/summarize_run.py results/kimi_k3_b300_20261128/runs
-   ~~~
+```bash
+git clone https://github.com/xuhuan51/dspark-spec-serving-benchmark.git
+cd dspark-spec-serving-benchmark
+python3 benchmark/kimi_k3_b300/summarize_run.py results/kimi_k3_b300_20261128/runs
+```
 
-2. With Matplotlib installed, regenerate both figures from the archived summary, per-request output, and scheduling metrics.
+Regenerate the detailed figures (requires Matplotlib):
 
-   ~~~bash
-   python3 assets/plot_b300_results.py
-   ~~~
+```bash
+python3 assets/plot_b300_results.py
+```
 
-3. For a fresh GPU run, prepare the local target and draft checkpoints, the pinned SGLang image, and the input dataset. Use the smoke test before running the C1/C16 baseline and the C32 workload. [GPU reproduction instructions](reports/kimi_k3_b300_reference.md#复测步骤)
+For a fresh GPU run, prepare the target and draft checkpoints, pinned image and input dataset, then follow the [deployment and reproduction guide](reports/kimi_k3_b300_reference.md#复测步骤).
 
-The archived public SGLang reference reports **input plus output tokens/s per GPU** with a simulated DSpark acceptance length of **4.5**. This project's paired figures use **whole-node output tokens/s** and measured draft acceptance. Run the offline public-reference check with `python3 benchmark/kimi_k3_b300/analyze.py --check`. [Public reference and provenance](results/kimi_k3_b300_20261108/README.md)
+## Artifacts
+
+| Resource | Contents |
+| --- | --- |
+| [Experiment record](results/kimi_k3_b300_20261128/README.md) | Full results, measurement methodology and communication preflight |
+| [Raw runs](results/kimi_k3_b300_20261128/runs) | Per-request data, GPU samples and Prometheus metrics |
+| [Deployment evidence](results/kimi_k3_b300_20261128/deployment) | Launch configuration, topology and startup logs |
+| [Public reference](results/kimi_k3_b300_20261108/README.md) | SGLang reference using input + output tokens/s/GPU and simulated acceptance length 4.5; not directly comparable with the measured output-only throughput above |
