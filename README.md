@@ -8,7 +8,7 @@ This benchmark measures the effect of native DSpark on Kimi-K3 MXFP4 serving wit
 
 ## Paired benchmark
 
-![Whole-node output throughput and median time per output token with speculation off and with DSpark at concurrency 1, 16, and 32](assets/kimi-k3-b300-dspark.png)
+![Paired output throughput, median time per output token, and end-to-end P95 at concurrency 1, 16, and 32](assets/kimi-k3-b300-dspark.png)
 
 | Client concurrency | Whole-node output tokens/s | Throughput gain | TTFT P95 (s) | TPOT P50 (ms) | End-to-end P95 (s) | Draft acceptance |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

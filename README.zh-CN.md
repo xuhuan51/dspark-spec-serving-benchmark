@@ -8,7 +8,7 @@
 
 ## 真机对照
 
-![8×B300 上并发 1、16、32 的整机输出吞吐与 TPOT P50，关投机和 DSpark 对照](assets/kimi-k3-b300-dspark.png)
+![8×B300 上并发 1、16、32 的整机输出吞吐、TPOT P50 和端到端 P95，关投机和 DSpark 对照](assets/kimi-k3-b300-dspark.png)
 
 | 客户端并发 | 整机输出 token/s | 吞吐收益 | TTFT P95（秒） | TPOT P50（ms） | 端到端 P95（秒） | 草稿接受率 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
